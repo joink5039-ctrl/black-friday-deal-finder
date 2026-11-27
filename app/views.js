@@ -1,0 +1,75 @@
+// HTML for the deal finder, built from the deal data. Every value is escaped
+// before it goes into the page. Deals are shown as cards, biggest discount
+// first, with the saving in dollars next to the percentage.
+
+const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const usd = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const percentOff = (d) => Math.round((1 - d.price / d.was) * 100);
+const saved = (d) => Math.round((d.was - d.price) * 100) / 100;
+const day = (iso) =>
+  new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+
+export function byDiscount(a, b) {
+  return percentOff(b) - percentOff(a) || saved(b) - saved(a);
+}
+
+export function categories(deals) {
+  return [...new Set(deals.map((d) => d.category))].sort();
+}
+
+export function filterDeals(deals, query, category) {
+  const q = query.trim().toLowerCase();
+  return deals
+    .filter((d) => category === 'All' || d.category === category)
+    .filter((d) => q === '' || `${d.title} ${d.store} ${d.category}`.toLowerCase().includes(q))
+    .sort(byDiscount);
+}
+
+function card(d) {
+  return `<li class="card">
+  <a class="card-title" href="#/deal/${encodeURIComponent(d.id)}">${escape(d.title)}</a>
+  <p class="card-store">${escape(d.store)} &middot; ${escape(d.category)}</p>
+  <p class="card-price">${usd(d.price)} <s>${usd(d.was)}</s></p>
+  <p class="card-off"><span class="badge">${percentOff(d)}% off</span> Save ${usd(saved(d))}</p>
+  <p class="card-link"><a href="${escape(d.url)}" rel="noopener">See it at ${escape(d.store)} &rarr;</a></p>
+</li>`;
+}
+
+export function rows(deals, query, category) {
+  const shown = filterDeals(deals, query, category);
+  if (shown.length === 0) return '<li class="empty">No deal matches. Try another search or category.</li>';
+  return shown.map(card).join('');
+}
+
+export function list(deals, query, category) {
+  const total = deals.reduce((sum, d) => sum + saved(d), 0);
+  const chips = ['All', ...categories(deals)]
+    .map((c) => `<button type="button" data-cat="${escape(c)}" class="${c === category ? 'chip on' : 'chip'}">${escape(c)}</button>`)
+    .join('');
+  return `<h1>Black Friday deals, checked today</h1>
+<p class="lede">${deals.length} verified deals from Amazon, Walmart, Best Buy and Target. Every price was read on 27 November 2026 and links to the store. Total saving across the board: <strong>${usd(total)}</strong>.</p>
+<p><label class="search">Search <input type="search" value="${escape(query)}" placeholder="AirPods, TV, Dyson&hellip;"></label></p>
+<p class="chips">${chips}</p>
+<ul class="deals">${rows(deals, query, category)}</ul>
+<p class="note">Prices change fast on Black Friday. Each deal page shows exactly when its price was checked and where it was read.</p>`;
+}
+
+export function deal(d) {
+  return `<p><a href="#/">&larr; All deals</a></p>
+<h1>${escape(d.title)}</h1>
+<p class="big-price">${usd(d.price)} <s>${usd(d.was)}</s> <span class="badge big">${percentOff(d)}% off</span></p>
+<p class="save-line">You save ${usd(saved(d))} off the usual ${usd(d.was)}.</p>
+<dl>
+  <dt>Store</dt><dd>${escape(d.store)}</dd>
+  <dt>Category</dt><dd>${escape(d.category)}</dd>
+  <dt>Price checked</dt><dd>${day(d.checked)}</dd>
+  <dt>Read in</dt><dd>${escape(d.source)}</dd>
+</dl>
+<p><a class="store-btn" href="${escape(d.url)}" rel="noopener">Buy it at ${escape(d.store)} &rarr;</a></p>
+<p class="note">Check the price on the store page before you buy. Black Friday prices can sell out or change without notice.</p>`;
+}
+
+export function missing() {
+  return `<h1>Not found</h1>
+<p>There is no deal at this address. <a href="#/">See all deals</a>.</p>`;
+}
