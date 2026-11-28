@@ -57,6 +57,18 @@ a {
   margin-left: 12px;
 }
 
+.picks {
+  background: #fff7e8;
+  border: 1px solid #e8c97a;
+  border-radius: 10px;
+  padding: 14px 20px 14px 36px;
+  margin: 0 0 20px;
+}
+
+.picks li {
+  margin: 6px 0;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

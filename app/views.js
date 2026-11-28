@@ -55,6 +55,17 @@ export function rows(deals, query, category, sort) {
 export function list(deals, query, category, sort) {
   const total = deals.reduce((sum, d) => sum + saved(d), 0);
   const best = deals.reduce((a, d) => (percentOff(d) > percentOff(a) ? d : a), deals[0]);
+  const top = [...deals].sort(byDiscount).slice(0, 5);
+  const storeCount = deals.reduce((acc, d) => ((acc[d.store] = (acc[d.store] || 0) + 1), acc), {});
+  const stores = Object.entries(storeCount)
+    .map(([s, n]) => `${s} ${n}`)
+    .join(' &middot; ');
+  const picks = top
+    .map(
+      (d, i) =>
+        `<li><strong>${i + 1}. <a href="#/deal/${encodeURIComponent(d.id)}">${escape(d.title)}</a></strong> &mdash; ${usd(d.price)} at ${escape(d.store)}, ${percentOff(d)}% off, save ${usd(saved(d))}</li>`,
+    )
+    .join('');
   const chips = ['All', ...categories(deals)]
     .map((c) => `<button type="button" data-cat="${escape(c)}" class="${c === category ? 'chip on' : 'chip'}">${escape(c)}</button>`)
     .join('');
@@ -62,12 +73,14 @@ export function list(deals, query, category, sort) {
     .map(([v, label]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${label}</option>`)
     .join('');
   return `<h1>Black Friday deals, checked today</h1>
-<p class="lede">${deals.length} verified deals from Amazon, Walmart, Best Buy and Target, all checked on 28 November 2026. Total saving across the board: <strong>${usd(total)}</strong>. Biggest cut: <strong>${escape(best.title)} at ${percentOff(best)}% off</strong>.</p>
+<p class="lede">${deals.length} verified deals (${stores}), all checked on 28 November 2026. Total saving across the board: <strong>${usd(total)}</strong>. Biggest cut: <strong>${escape(best.title)} at ${percentOff(best)}% off</strong>.</p>
+<h2>Top 5 picks</h2>
+<ol class="picks">${picks}</ol>
 <p><label class="search">Search <input type="search" value="${escape(query)}" placeholder="AirPods, TV, Dyson&hellip;"></label>
 <label class="sort">Sort <select>${options}</select></label></p>
 <p class="chips">${chips}</p>
 <ul class="deals">${rows(deals, query, category, sort)}</ul>
-<p class="note">Prices change fast on Black Friday. Each deal page shows exactly when its price was checked and where it was read. Best Buy doorbusters mostly end today, 28 November; Walmart and Target sales run through 29 November.</p>`;
+<p class="note">Prices change fast on Black Friday. Each deal page shows exactly when its price was checked and where it was read. Best Buy doorbusters ended 28 November; Walmart and Target Black Friday sales run through 29 November, Amazon through 30 November.</p>`;
 }
 
 export function deal(d) {
