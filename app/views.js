@@ -13,16 +13,27 @@ export function byDiscount(a, b) {
   return percentOff(b) - percentOff(a) || saved(b) - saved(a);
 }
 
+export function bySaving(a, b) {
+  return saved(b) - saved(a) || percentOff(b) - percentOff(a);
+}
+
+export function byPrice(a, b) {
+  return a.price - b.price || percentOff(b) - percentOff(a);
+}
+
+const sorters = { discount: byDiscount, saving: bySaving, price: byPrice };
+export const sortLabels = { discount: 'Biggest % off', saving: 'Biggest saving ($)', price: 'Lowest price' };
+
 export function categories(deals) {
   return [...new Set(deals.map((d) => d.category))].sort();
 }
 
-export function filterDeals(deals, query, category) {
+export function filterDeals(deals, query, category, sort) {
   const q = query.trim().toLowerCase();
   return deals
     .filter((d) => category === 'All' || d.category === category)
     .filter((d) => q === '' || `${d.title} ${d.store} ${d.category}`.toLowerCase().includes(q))
-    .sort(byDiscount);
+    .sort(sorters[sort] ?? byDiscount);
 }
 
 function card(d) {
@@ -35,23 +46,28 @@ function card(d) {
 </li>`;
 }
 
-export function rows(deals, query, category) {
-  const shown = filterDeals(deals, query, category);
+export function rows(deals, query, category, sort) {
+  const shown = filterDeals(deals, query, category, sort);
   if (shown.length === 0) return '<li class="empty">No deal matches. Try another search or category.</li>';
   return shown.map(card).join('');
 }
 
-export function list(deals, query, category) {
+export function list(deals, query, category, sort) {
   const total = deals.reduce((sum, d) => sum + saved(d), 0);
+  const best = deals.reduce((a, d) => (percentOff(d) > percentOff(a) ? d : a), deals[0]);
   const chips = ['All', ...categories(deals)]
     .map((c) => `<button type="button" data-cat="${escape(c)}" class="${c === category ? 'chip on' : 'chip'}">${escape(c)}</button>`)
     .join('');
+  const options = Object.entries(sortLabels)
+    .map(([v, label]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${label}</option>`)
+    .join('');
   return `<h1>Black Friday deals, checked today</h1>
-<p class="lede">${deals.length} verified deals from Amazon, Walmart, Best Buy and Target. Every price was read on 27 November 2026 and links to the store. Total saving across the board: <strong>${usd(total)}</strong>.</p>
-<p><label class="search">Search <input type="search" value="${escape(query)}" placeholder="AirPods, TV, Dyson&hellip;"></label></p>
+<p class="lede">${deals.length} verified deals from Amazon, Walmart, Best Buy and Target, all checked on 28 November 2026. Total saving across the board: <strong>${usd(total)}</strong>. Biggest cut: <strong>${escape(best.title)} at ${percentOff(best)}% off</strong>.</p>
+<p><label class="search">Search <input type="search" value="${escape(query)}" placeholder="AirPods, TV, Dyson&hellip;"></label>
+<label class="sort">Sort <select>${options}</select></label></p>
 <p class="chips">${chips}</p>
-<ul class="deals">${rows(deals, query, category)}</ul>
-<p class="note">Prices change fast on Black Friday. Each deal page shows exactly when its price was checked and where it was read.</p>`;
+<ul class="deals">${rows(deals, query, category, sort)}</ul>
+<p class="note">Prices change fast on Black Friday. Each deal page shows exactly when its price was checked and where it was read. Best Buy doorbusters mostly end today, 28 November; Walmart and Target sales run through 29 November.</p>`;
 }
 
 export function deal(d) {

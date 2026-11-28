@@ -41,12 +41,20 @@ a {
   color: #333;
 }
 
-.search input {
+.search input,
+.sort select {
   font: inherit;
   padding: 8px 12px;
   border: 1px solid #bbb;
   border-radius: 8px;
+}
+
+.search input {
   width: min(100%, 340px);
+}
+
+.sort {
+  margin-left: 12px;
 }
 
 .chips {

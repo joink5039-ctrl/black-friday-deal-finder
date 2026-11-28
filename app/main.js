@@ -9,14 +9,19 @@ import { deal, list, missing, rows } from './views.js';
 const app = document.getElementById('app');
 let query = '';
 let category = 'All';
+let sort = 'discount';
 
 function renderList() {
-  app.innerHTML = list(deals, query, category);
+  app.innerHTML = list(deals, query, category, sort);
   const search = app.querySelector('input[type="search"]');
   const shown = app.querySelector('.deals');
   search.addEventListener('input', () => {
     query = search.value;
-    shown.innerHTML = rows(deals, query, category);
+    shown.innerHTML = rows(deals, query, category, sort);
+  });
+  app.querySelector('select').addEventListener('change', (e) => {
+    sort = e.target.value;
+    renderList();
   });
   app.querySelectorAll('.chip').forEach((chip) => {
     chip.addEventListener('click', () => {
